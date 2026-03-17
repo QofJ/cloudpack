@@ -13,13 +13,10 @@
 ## 安装
 
 ```bash
-# 使用 uv 安装
-uv pip install .
-
-# 或从源码安装
+# 从源码安装
 git clone https://github.com/yourusername/cloudpack.git
 cd cloudpack
-uv pip install -e .
+uv sync
 ```
 
 ## 快速开始
@@ -106,13 +103,16 @@ schedule = "0 2 * * *"
 
 ```bash
 # 安装开发依赖
-uv pip install -e ".[dev]"
+uv sync --extra dev
+
+# 运行命令
+uv run cloudpack --help
 
 # 运行 linting
-ruff check .
+uv run ruff check .
 
 # 运行格式化
-ruff format .
+uv run ruff format .
 ```
 
 ## License
