@@ -68,13 +68,13 @@ def compress(source: Path, output: Path | None = None) -> Path:
                     for item in files:
                         arcname = item.relative_to(source)
                         tarinfo = tar.gettarinfo(item, arcname=arcname)
-                        tar.addfile(tarinfo)
+                        file_size = item.stat().st_size
 
                         with item.open("rb") as f_in:
-                            while chunk := f_in.read(CHUNK_SIZE):
-                                tar.fileobj.write(chunk)
-                                bytes_processed += len(chunk)
-                                progress.update(task, completed=bytes_processed)
+                            tar.addfile(tarinfo, f_in)
+
+                        bytes_processed += file_size
+                        progress.update(task, completed=bytes_processed)
 
     compressed_size = output.stat().st_size
     ratio = total_size / compressed_size if compressed_size > 0 else 0

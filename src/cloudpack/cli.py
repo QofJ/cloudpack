@@ -9,7 +9,8 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from . import backup, config, scheduler
+from . import config, scheduler
+from . import backup as backup_utils
 from .storage import StorageBackend
 from .storage.gdrive import GoogleDriveBackend
 
@@ -120,7 +121,7 @@ def backup(
     require_auth(storage)
 
     # Generate backup filename
-    backup_name = backup.generate_backup_name()
+    backup_name = backup_utils.generate_backup_name()
     remote_path = get_remote_path(local_path, cfg.base_dir)
     full_remote_path = f"{remote_path}/{backup_name}"
 
@@ -132,7 +133,7 @@ def backup(
 
     try:
         # Compress
-        backup.compress(local_path, tmp_path)
+        backup_utils.compress(local_path, tmp_path)
 
         # Upload
         console.print("[bold]Uploading to cloud...[/bold]")
@@ -207,7 +208,7 @@ def list_backups(
         table.add_column("Modified")
 
         for f in files:
-            size_str = backup.format_size(f["size"])
+            size_str = backup_utils.format_size(f["size"])
             modified = f["modified_time"].replace("T", " ").split(".")[0] if f["modified_time"] else "-"
             table.add_row(f["name"], size_str, modified)
 
@@ -294,7 +295,7 @@ def restore(
 
     try:
         storage.download(backup_file["id"], tmp_path)
-        backup.decompress(tmp_path, output_path)
+        backup_utils.decompress(tmp_path, output_path)
         console.print(f"[green]✓[/green] Restored to: {output_path}")
     finally:
         if tmp_path.exists():

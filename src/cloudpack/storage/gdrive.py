@@ -1,7 +1,7 @@
 """Google Drive storage backend for cloudpack."""
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -125,7 +125,13 @@ class GoogleDriveBackend(StorageBackend):
 
             # Run local server for OAuth callback
             console.print("[bold]Starting OAuth flow...[/bold]")
-            creds = flow.run_local_server(port=0, open_browser=True)
+            try:
+                creds = flow.run_local_server(port=0, open_browser=True)
+            except Exception:
+                # Fallback if browser can't be opened
+                console.print("[yellow]Could not open browser automatically.[/yellow]")
+                console.print("Please open the URL shown below in your browser.")
+                creds = flow.run_local_server(port=0, open_browser=False)
             self._save_token(creds)
             console.print("[green]✓[/green] Authentication successful!")
 
