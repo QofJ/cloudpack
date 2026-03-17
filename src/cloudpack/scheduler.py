@@ -96,7 +96,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/cloudpack backup "{path}"
+Environment="PATH=/usr/local/bin:/usr/bin:%h/.local/bin"
+ExecStart=cloudpack backup "{path}"
 
 [Install]
 WantedBy=default.target
