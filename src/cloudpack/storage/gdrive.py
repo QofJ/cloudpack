@@ -361,6 +361,39 @@ class GoogleDriveBackend(StorageBackend):
 
         return result
 
+    def list_folders(self, remote_path: str) -> list[str]:
+        """
+        List subfolders in a remote directory.
+
+        Args:
+            remote_path: Remote directory path
+
+        Returns:
+            List of folder names
+        """
+        service = self._get_service()
+
+        folder_id = self.find_folder(remote_path)
+        if folder_id is None:
+            return []
+
+        query = (
+            f"'{folder_id}' in parents and "
+            f"mimeType='application/vnd.google-apps.folder' and trashed = false"
+        )
+        response = (
+            service.files()
+            .list(
+                q=query,
+                spaces="drive",
+                fields="files(name)",
+                orderBy="name",
+            )
+            .execute()
+        )
+
+        return [f["name"] for f in response.get("files", [])]
+
     def delete(self, remote_id: str) -> None:
         """
         Delete a file from Google Drive.

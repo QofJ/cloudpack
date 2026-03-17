@@ -57,6 +57,19 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    def list_folders(self, remote_path: str) -> list[str]:
+        """
+        List subfolders in a remote directory.
+
+        Args:
+            remote_path: Remote directory path (relative to base_dir)
+
+        Returns:
+            List of folder names
+        """
+        ...
+
+    @abstractmethod
     def delete(self, remote_id: str) -> None:
         """
         Delete a file from remote storage.

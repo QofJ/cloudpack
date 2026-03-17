@@ -174,35 +174,59 @@ def cleanup_old_backups(
 
 @app.command(name="list")
 def list_backups(
-    path: Annotated[str, typer.Argument(help="Local directory path")],
+    folder: Annotated[
+        Optional[str],
+        typer.Argument(help="Backup folder name (optional)")
+    ] = None,
 ) -> None:
-    """List backups in cloud storage for a given path."""
-    local_path = Path(path).expanduser().resolve()
+    """
+    List backups in cloud storage.
+
+    Without arguments: list all backup folders
+    With folder name: list backup files in that folder
+    """
     cfg = config.load_config()
     storage = get_storage_backend()
     require_auth(storage)
 
-    remote_path = get_remote_path(local_path, cfg.base_dir)
-    console.print(f"[bold]Listing backups for:[/bold] {local_path}")
-    console.print(f"[dim]Remote path: {remote_path}[/dim]\n")
+    if folder:
+        # List backup files in specific folder
+        remote_path = f"{cfg.base_dir}/{folder}"
+        console.print(f"[bold]Backups in:[/bold] {folder}")
+        console.print(f"[dim]Remote path: {remote_path}[/dim]\n")
 
-    files = storage.list_files(remote_path)
+        files = storage.list_files(remote_path)
 
-    if not files:
-        console.print("[yellow]No backups found.[/yellow]")
-        return
+        if not files:
+            console.print("[yellow]No backups found.[/yellow]")
+            return
 
-    table = Table(title="Backups")
-    table.add_column("Name", style="cyan")
-    table.add_column("Size")
-    table.add_column("Modified")
+        table = Table(title="Backups")
+        table.add_column("Name", style="cyan")
+        table.add_column("Size")
+        table.add_column("Modified")
 
-    for f in files:
-        size_str = backup.format_size(f["size"])
-        modified = f["modified_time"].replace("T", " ").split(".")[0] if f["modified_time"] else "-"
-        table.add_row(f["name"], size_str, modified)
+        for f in files:
+            size_str = backup.format_size(f["size"])
+            modified = f["modified_time"].replace("T", " ").split(".")[0] if f["modified_time"] else "-"
+            table.add_row(f["name"], size_str, modified)
 
-    console.print(table)
+        console.print(table)
+    else:
+        # List all backup folders
+        console.print(f"[bold]Backup folders in:[/bold] {cfg.base_dir}\n")
+
+        folders = storage.list_folders(cfg.base_dir)
+
+        if not folders:
+            console.print("[yellow]No backup folders found.[/yellow]")
+            console.print("Run 'cloudpack backup <path>' to create a backup.")
+            return
+
+        for f in folders:
+            console.print(f"  [cyan]{f}[/cyan]")
+
+        console.print(f"\n[dim]Use 'cloudpack list <folder>' to see backups in a folder.[/dim]")
 
 
 @app.command()
