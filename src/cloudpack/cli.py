@@ -70,10 +70,24 @@ def init() -> None:
     # Ensure config directory exists
     config.ensure_config_dir()
 
-    # Create default config if it doesn't exist
-    if not config.get_config_path().exists():
-        config.save_config(config.Config())
-        console.print(f"[green]✓[/green] Created config at {config.get_config_path()}")
+    # Load or create config
+    if config.get_config_path().exists():
+        cfg = config.load_config()
+    else:
+        cfg = config.Config()
+
+    # Ask for cloud base directory
+    current_base = cfg.base_dir
+    base_dir = typer.prompt(
+        "Cloud base directory",
+        default=current_base,
+        show_default=True,
+    )
+    cfg.base_dir = base_dir
+
+    # Save config
+    config.save_config(cfg)
+    console.print(f"[green]✓[/green] Config saved to {config.get_config_path()}")
 
     # Authenticate with Google Drive
     console.print("\n[bold]Setting up Google Drive authentication...[/bold]")
@@ -89,7 +103,8 @@ def init() -> None:
         console.print(f"[red]Authentication failed:[/red] {e}")
         raise typer.Exit(1)
 
-    console.print("\n[bold green]Cloudpack is ready to use![/bold green]")
+    console.print(f"\n[bold green]Cloudpack is ready to use![/bold green]")
+    console.print(f"Backups will be stored in: [cyan]{base_dir}/<folder_name>/[/cyan]")
     console.print("Try: cloudpack backup <path>")
 
 
