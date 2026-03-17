@@ -231,24 +231,44 @@ def list_backups(
 
 @app.command()
 def restore(
-    path: Annotated[str, typer.Argument(help="Local directory path")],
-    version: Annotated[Optional[str], typer.Argument(help="Backup version (filename)")] = None,
-    output: Annotated[Optional[str], typer.Option("--output", "-o", help="Output directory")] = None,
+    folder: Annotated[str, typer.Argument(help="Cloud backup folder name")],
+    path: Annotated[
+        str,
+        typer.Argument(help="Local directory to restore to")
+    ] = ".",
+    version: Annotated[
+        Optional[str],
+        typer.Option("--version", "-v", help="Backup version (filename), default: latest")
+    ] = None,
+    flat: Annotated[
+        bool,
+        typer.Option("--flat", "-f", help="Extract directly to path without creating subfolder")
+    ] = False,
 ) -> None:
-    """Restore from cloud storage backup."""
-    local_path = Path(path).expanduser().resolve()
+    """
+    Restore from cloud storage backup.
+
+    Examples:
+        cloudpack restore Documents
+        cloudpack restore Documents /tmp/restore
+        cloudpack restore Documents -v 2024-03-17_143052.tar.zst
+        cloudpack restore Documents . --flat
+    """
     cfg = config.load_config()
     storage = get_storage_backend()
     require_auth(storage)
 
-    remote_path = get_remote_path(local_path, cfg.base_dir)
+    # Get backups from cloud
+    remote_path = f"{cfg.base_dir}/{folder}"
+    console.print(f"[bold]Restoring from:[/bold] {folder}")
+    console.print(f"[dim]Remote path: {remote_path}[/dim]\n")
 
-    # Get backup to restore (single list_files call)
     files = storage.list_files(remote_path)
     if not files:
         console.print("[red]Error:[/red] No backups found.")
         raise typer.Exit(1)
 
+    # Select backup version
     if version:
         matching = [f for f in files if f["name"] == version]
         if not matching:
@@ -257,14 +277,16 @@ def restore(
         backup_file = matching[0]
     else:
         backup_file = files[0]
-
-    console.print(f"[bold]Restoring:[/bold] {backup_file['name']}")
+        console.print(f"[dim]Using latest backup: {backup_file['name']}[/dim]")
 
     # Determine output path
-    if output:
-        output_path = Path(output).expanduser().resolve()
+    local_path = Path(path).expanduser().resolve()
+    if flat:
+        output_path = local_path
     else:
-        output_path = local_path.parent / f"{local_path.name}_restored"
+        output_path = local_path / folder
+
+    console.print(f"[bold]Restoring:[/bold] {backup_file['name']}")
 
     # Download to temp file
     with tempfile.NamedTemporaryFile(suffix=".tar.zst", delete=False) as tmp:
