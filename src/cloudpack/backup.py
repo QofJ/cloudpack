@@ -50,7 +50,7 @@ def compress(source: Path, output: Path | None = None) -> Path:
     files = [f for f in source.rglob("*") if f.is_file()]
     total_size = sum(f.stat().st_size for f in files)
 
-    cctx = zstd.ZstdCompressor(level=3)
+    cctx = zstd.ZstdCompressor(level=3, threads=-1)
 
     with Progress(
         TextColumn("[progress.description]{task.description}"),
